@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { submitCall, type Ready } from "@/lib/call";
 import { explorer } from "@/lib/config";
-import { formatAmount, parseAmount, shorten } from "@/lib/format";
+import { formatAmount, parseAmount } from "@/lib/format";
 import { approveWithPasskey, loadKit, readPasskey, type Passkey } from "@/lib/passkey";
 import { checkRequest, prepareLarge, prepareSmall, readVault, type VaultState } from "@/lib/payout";
 import MakePasskey from "./MakePasskey";
-import { connectAlbedo, connectVarial, loadAlbedo, openOwnerKey, type Wallet } from "@/lib/wallet";
+import OwnerKey, { checkOwner } from "./OwnerKey";
+import { loadAlbedo, type Wallet } from "@/lib/wallet";
 
 interface Request { to: string; amount: bigint; large: boolean; ready?: Ready }
 
@@ -46,9 +47,7 @@ export default function Payout({ business }: { business: string }) {
 
   const connect = (how: () => Promise<Wallet>) =>
     run("Waiting for the owner's key", async () => {
-      const found = await how();
-      if (found.address !== vault!.owner) throw new Error(`That's ${shorten(found.address)}. This vault's owner is ${shorten(vault!.owner)}.`);
-      setWallet(found);
+      setWallet(checkOwner(await how(), vault!.owner));
     });
 
   const review = () =>
@@ -103,24 +102,7 @@ export default function Payout({ business }: { business: string }) {
       <section className="pay">
         {!vault ? !busy && <button onClick={() => run("Reading the vault", async () => { await load(); })}>Try again</button>
         : !wallet && !passkey ? (
-          <>
-            <h2>Open the owner&apos;s key</h2>
-            <p>Every payout needs the vault&apos;s owner to approve it. Owner: {shorten(vault.owner)}</p>
-            <label>
-              Owner key file
-              <input type="file" disabled={!!busy} onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (file) void connect(async () => openOwnerKey(await file.text()));
-              }} />
-            </label>
-            <p>The key stays in this tab. It isn&apos;t sent to us, and it&apos;s gone when you close the page.</p>
-            <p>Or use a wallet that holds the owner&apos;s key:</p>
-            <div className="choices">
-              <button className="quiet" disabled={!!busy} onClick={() => connect(connectAlbedo)}>Albedo<small>Works on phones</small></button>
-              <button className="quiet" disabled={!!busy} onClick={() => connect(connectVarial)}>Varial<small>Was Freighter</small></button>
-            </div>
-          </>
+          <OwnerKey owner={vault.owner} why="Every payout needs the vault&apos;s owner to approve it." busy={!!busy} connect={connect} />
         ) : request ? (
           <>
             <h2>Send {formatAmount(request.amount)} XLM</h2>

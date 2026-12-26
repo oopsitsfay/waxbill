@@ -1,4 +1,4 @@
-// Takes money out of the vault. All of this runs in the merchant's browser: our server never
+// What only the vault's owner can do: pay out and cancel invoices. All of this runs in the merchant's browser: our server never
 // sees the owner's key or the payout key.
 import { Address, StrKey, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { buildMessage, checkPayout, keysFromSeed, networkId, signPayout, toStruct } from "@invoice-vault/signing";
@@ -29,6 +29,15 @@ function explain(error: string): string {
   const code = /Error\(Contract, #(\d+)\)/.exec(error)?.[1];
   return (code && CONTRACT_ERRORS[code]) ?? "The network refused this payout. Nothing was sent.";
 }
+
+export async function readOwner(): Promise<string> {
+  const { storage } = await server.getContractInstance(VAULT);
+  return String(scValToNative(storage!.find((e) => String(scValToNative(e.key)) === "Owner")!.val));
+}
+
+export const prepareCancel = (owner: string, id: string): Promise<Ready> =>
+  prepareCall(owner, VAULT, "void_invoice", [nativeToScVal(BigInt(id), { type: "u64" })],
+    () => "The network refused to cancel this. The invoice is still open.");
 
 export async function readVault(): Promise<VaultState> {
   const today = BigInt(Math.floor(Date.now() / 1000 / DAY));

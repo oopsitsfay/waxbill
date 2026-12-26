@@ -20,7 +20,7 @@ const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
 const hex = (bytes) => Buffer.from(bytes).toString("hex");
 const made = [];
 const requests = [];
-let app, browser, page, fake, merchant, script, late, partPaid, hostile;
+let app, browser, page, fake, merchant, script, late, partPaid, hostile, cancelled;
 
 const call = (name, input = {}) => ({ id: `call_${Math.random().toString(36).slice(2)}`, type: "function", function: { name, arguments: JSON.stringify(input) } });
 const say = (text) => text;
@@ -98,6 +98,8 @@ before(async () => {
   late = await addInvoice({ customer: "Late Larry", days: -3 });
   partPaid = await addInvoice({ customer: "Partial Pat", days: 10, received: 200_000_000n });
   hostile = await addInvoice({ customer: "Hostile Hal", days: 10, note: HOSTILE });
+  cancelled = await addInvoice({ customer: "Cancelled Cat", days: -3 });
+  await db.query("UPDATE invoices SET void = true WHERE id = $1", [cancelled.id]);
   await page.getByRole("link", { name: "Assistant" }).click();
 });
 
@@ -125,7 +127,19 @@ test("lists late payers", async () => {
   const text = await answer.innerText();
   assert.match(text, /Late Larry/);
   assert.match(text, /"left":"50.00 XLM"/);
-  assert.doesNotMatch(text, /Partial Pat|Hostile Hal/);
+  assert.doesNotMatch(text, /Partial Pat|Hostile Hal|Cancelled Cat/);
+});
+
+test("a cancelled invoice is never chased", async () => {
+  let answer;
+  await askFor("Remind Cat", (body, turn) => {
+    if (turn === 0) return [call("draft_reminder", { invoice_id: cancelled.id, message: "Please pay" })];
+    answer = results(body)[0];
+    return [say("Cat owes nothing.")];
+  });
+  await page.getByText("Cat owes nothing.").waitFor();
+  assert.match(answer, /cancelled, so nothing is owed/);
+  assert.equal(await page.getByRole("heading", { name: /reminder/i }).count(), 0);
 });
 
 test("waits when the free limit is hit, and sends back input that doesn't fit", async () => {

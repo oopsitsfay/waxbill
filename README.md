@@ -4,8 +4,8 @@ Waxbill is an invoicing and payments app on Stellar. Every invoice gets its own 
 address and is signed by the merchant with a post-quantum signature (ML-DSA). The contract
 checks that signature before it takes a payment, so an altered invoice is rejected.
 
-**Status:** the contract, signing, dashboard, pay page, automatic payment status, payouts and
-the assistant work on testnet. A passkey owns the vault on the test site. It is not audited. Don't put real money in it.
+**Status:** the contract, signing, dashboard, pay page, automatic payment status, cancelling,
+payouts and the assistant work on testnet. A passkey owns the vault on the test site. It is not audited. Don't put real money in it.
 
 ## Setup
 
@@ -94,6 +94,10 @@ the owner, and proves the vault refuses a large one with a bad signature. It nee
 `OWNER_SECRET` and `PAYOUT_SEED_FILE`. Don't put those in `.env.local`, and don't run it at the
 same time as `test:e2e`: they use the same vault.
 
+**Cancelling.** An unpaid or part-paid invoice has "Cancel this invoice" on its page. The vault's
+owner approves it, the vault then refuses payments made through `pay_invoice`, and our server marks
+it cancelled only after reading that from Stellar. `npm run test:payouts` covers it.
+
 **With a passkey.** "Make a passkey" on that page creates a smart account on Stellar that obeys
 the merchant's fingerprint, face or device PIN. A vault's owner can't be changed, so deploy a new
 vault with `VAULT_OWNER` set to the account's address. `OWNER_SECRET` then only pays for the
@@ -133,7 +137,7 @@ uses a stand-in for the model that obeys a hostile note, and checks that nothing
 - One token per vault.
 - Keys can't be changed after deployment.
 - `paid` misses tokens sent straight to a W address without `pay_invoice`.
-- `void_invoice` can't be undone.
+- Cancelling can't be undone, and it can't stop a transfer sent straight to the W address.
 - The vault goes dormant about 7 days after it is deployed or last extended. It isn't
   lost, but the next caller pays to restore it. The merchant should run
   `npm run keep-alive:testnet`: on its own it reports the days left and the cost, and

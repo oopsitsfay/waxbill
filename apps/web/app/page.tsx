@@ -152,26 +152,16 @@ export default function Home() {
         </div>
 
         <div className={s.hood}>
-          <h2>Where it stands</h2>
-          <div className={s.lists}>
-            <div>
-              <h3>Works on testnet</h3>
-              <ul>
-                <li>The vault contract and invoice signing</li>
-                <li>Pay page, for full or part payments</li>
-                <li>Checking an invoice file</li>
-                <li>Dashboard that marks invoices paid by itself</li>
-                <li>Small and large payouts, with a passkey</li>
-                <li>AI assistant that holds no keys</li>
-              </ul>
-            </div>
-            <div>
-              <h3>Next</h3>
-              <ul><li>Cancelling an invoice from the dashboard</li></ul>
-              <h3>Not yet</h3>
-              <ul><li>It hasn&apos;t been audited. Don&apos;t put real money in it.</li></ul>
-            </div>
-          </div>
+          <h2>What works today</h2>
+          <ul className={s.lists}>
+            <li>The vault contract and invoice signing</li>
+            <li>Pay page, for full or part payments</li>
+            <li>Checking an invoice file</li>
+            <li>Dashboard that marks invoices paid by itself</li>
+            <li>Cancelling an invoice, with a passkey</li>
+            <li>Small and large payouts, with a passkey</li>
+            <li>AI assistant that holds no keys</li>
+          </ul>
         </div>
       </section>
 

@@ -17,12 +17,14 @@ const day = (date: Date) => formatDate(BigInt(Math.floor(date.getTime() / 1000))
 
 function summary(row: InvoiceRow) {
   const [amount, received, expires] = [row.amount, row.received, row.expires_at].map(BigInt);
+  const status = statusOf(amount, received, row.void);
+  const owed = status !== "cancelled" && received < amount;
   return {
     invoice_id: row.id, customer: row.customer, amount: xlm(amount), received: xlm(received),
-    left: xlm(received < amount ? amount - received : 0n),
+    left: xlm(owed ? amount - received : 0n),
     ...(received > amount && { overpaid_by: xlm(received - amount) }),
-    status: statusOf(amount, received), pay_by: formatDate(expires),
-    late: received < amount && expires < BigInt(Math.floor(Date.now() / 1000)),
+    status, pay_by: formatDate(expires),
+    late: owed && expires < BigInt(Math.floor(Date.now() / 1000)),
   };
 }
 
@@ -103,10 +105,10 @@ export function makeTools(drafts: Drafts, file: FileCheck | null) {
   return [
     tool({
       name: "list_invoices",
-      description: "Lists the merchant's invoices, newest first, with the total number that match. late: past the pay-by date and not fully paid. unpaid and part-paid include late ones.",
+      description: "Lists the merchant's invoices, newest first, with the total number that match. late: past the pay-by date and not fully paid. unpaid and part-paid include late ones. cancelled ones are never owed.",
       parameters: {
         type: "object", required: ["show"],
-        properties: { show: { type: "string", enum: ["all", "late", "unpaid", "part-paid", "paid", "overpaid"] } },
+        properties: { show: { type: "string", enum: ["all", "late", "unpaid", "part-paid", "paid", "overpaid", "cancelled"] } },
       },
       run: async ({ show }: { show: string }) => {
         const all = (await listInvoices()).map(summary);
@@ -117,7 +119,7 @@ export function makeTools(drafts: Drafts, file: FileCheck | null) {
     }),
     tool({
       name: "get_invoice",
-      description: "Shows one invoice: its items, note and payments, and the result of our signature check. Use it to explain why an invoice is late, part-paid, overpaid or can't be paid.",
+      description: "Shows one invoice: its items, note and payments, and the result of our signature check. Use it to explain why an invoice is late, part-paid, overpaid, cancelled or can't be paid.",
       parameters: {
         type: "object", required: ["invoice_id"], properties: { invoice_id: { type: "string" } },
       },
@@ -183,6 +185,7 @@ export function makeTools(drafts: Drafts, file: FileCheck | null) {
         const row = await find(invoice_id);
         const { late, left, pay_by, status } = summary(row);
         if (status === "paid" || status === "overpaid") throw new Error("This invoice is already paid");
+        if (status === "cancelled") throw new Error("This invoice is cancelled, so nothing is owed on it");
         if (!message.trim() || message.length > 2000) throw new Error("A reminder needs between 1 and 2000 characters");
         if (drafts.reminders.length >= 20) throw new Error("Only 20 reminders fit on the page");
         drafts.reminders.push({

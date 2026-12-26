@@ -83,10 +83,13 @@ function derToRaw(der: Uint8Array): Uint8Array {
 }
 
 // Asks the device to approve, then sends the call through the relayer.
-export async function approveWithPasskey(preparedXdr: string, ledger: number, passkey: Passkey, onApproved: () => void): Promise<string> {
+export async function approveWithPasskey(
+  preparedXdr: string, ledger: number, passkey: Passkey, onApproved: () => void,
+  what = { name: "payout", nothing: "Nothing was sent." },
+): Promise<string> {
   const { KNOWN_AUTH_DIGEST_SCHEMES, createExternalSigner, signAuthEntryWithSigners } = await loadKit();
   const [operation] = TransactionBuilder.fromXDR(preparedXdr, PASSPHRASE).operations;
-  if (operation.type !== "invokeHostFunction" || operation.auth?.length !== 1) throw new Error("Unexpected payout. Nothing was sent.");
+  if (operation.type !== "invokeHostFunction" || operation.auth?.length !== 1) throw new Error(`Unexpected ${what.name}. ${what.nothing}`);
 
   const signer: AuthDigestSigner = {
     signer: createExternalSigner(PASSKEY_VERIFIER, passkey.keyData),
@@ -97,7 +100,7 @@ export async function approveWithPasskey(preparedXdr: string, ledger: number, pa
           allowCredentials: [{ type: "public-key", id: Uint8Array.from(passkey.credential) }],
         },
       }).catch(() => null) as PublicKeyCredential | null;
-      if (!answer) throw new Error("The payout wasn't approved. Nothing was sent.");
+      if (!answer) throw new Error(`The ${what.name} wasn't approved. ${what.nothing}`);
       const response = answer.response as AuthenticatorAssertionResponse;
       const entry = (key: string, bytes: Uint8Array) =>
         new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val: xdr.ScVal.scvBytes(bytes) });
@@ -120,9 +123,9 @@ export async function approveWithPasskey(preparedXdr: string, ledger: number, pa
     body: JSON.stringify({ func: operation.func.toXDR("base64"), auth: [auth.toXDR("base64")] }),
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.hash) throw new Error(result.error ?? "Couldn't confirm the payout was sent. Reload the page before you try again.");
+  if (!response.ok || !result.hash) throw new Error(result.error ?? `Couldn't confirm the ${what.name}. Reload the page before you try again.`);
   const { status } = await server.pollTransaction(result.hash, { attempts: 40 });
-  if (status === rpc.Api.GetTransactionStatus.FAILED) throw new Error("The payout failed. Nothing was sent.");
+  if (status === rpc.Api.GetTransactionStatus.FAILED) throw new Error(`The ${what.name} failed. ${what.nothing}`);
   if (status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error("The network hasn't confirmed this yet. Reload the page before you try again.");
   return result.hash;
 }

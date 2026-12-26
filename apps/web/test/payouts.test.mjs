@@ -1,4 +1,4 @@
-// Pays out of the real testnet vault in a real browser. The money goes back to the deployer.
+// Pays out of the real testnet vault in a real browser, and cancels an invoice. The money goes back to the deployer.
 // Needs a build, .env.local, OWNER_SECRET and PAYOUT_SEED_FILE. Never put those two in .env.local.
 // PASSKEY_FILE: with an owner key, a new test passkey is saved there. If the vault under test
 // (NEXT_PUBLIC_VAULT) belongs to that passkey, it approves the payouts instead of the owner key.
@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { after, before, test } from "node:test";
 import { Address, Keypair, Operation, nativeToScVal, scValToNative } from "@stellar/stellar-sdk";
-import { buildMessage, keysFromSeed, networkId, signPayout, toStruct } from "@invoice-vault/signing";
+import { buildMessage, hashDetails, invoiceAddress, keysFromSeed, networkId, signPayout, toStruct } from "@invoice-vault/signing";
 import { networkPassphrase, server, simulate, submit } from "../../../scripts/lib/testnet.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -215,6 +215,81 @@ test("a small payout needs one approval, a large one also needs the payout key",
   }
 });
 
+test("the owner cancels an invoice, and nobody can pay it after that", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const shot = (name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
+  const button = (name) => page.getByRole("button", { name });
+  await page.goto(`${BASE}/login`);
+  await page.getByLabel("Password").fill(process.env.DASHBOARD_PASSWORD);
+  await button("Sign in").click();
+  await page.getByLabel("Customer").fill("Cancelled Customer");
+  await page.getByLabel("Item 1 description").fill("Order they changed their mind about");
+  await page.getByLabel("Item 1 amount in XLM").fill("5");
+  await button("Create and sign").click();
+  await page.waitForURL(/\/invoices\/\d+$/);
+  const here = page.url();
+  const link = await page.getByRole("link", { name: "Open pay page" }).getAttribute("href");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download signed file" }).click()]);
+  const signed = readFileSync(await download.path(), "utf8");
+
+  const reader = await addReader(page);
+  if (byPasskey) {
+    await reader.cdp.send("WebAuthn.addCredential", {
+      authenticatorId: reader.authenticatorId, credential: JSON.parse(readFileSync(PASSKEY_FILE, "utf8")),
+    });
+  }
+  const yes = button("Yes, cancel it");
+  await button("Cancel this invoice").click();
+  if (!byPasskey) {
+    await page.getByLabel("Owner key file").setInputFiles(file(Keypair.random().secret()));
+    await page.getByText("This vault's owner is").waitFor();
+    assert.equal(await yes.count(), 0);
+    await page.getByLabel("Owner key file").setInputFiles(file(OWNER_SECRET));
+  }
+  await yes.waitFor({ timeout: 45_000 });
+  await shot("cancel-ask");
+  // Changing your mind, or saying no on the device, leaves it open.
+  await button("Keep it").click();
+  await button("Cancel this invoice").click();
+  if (byPasskey) {
+    await reader.cdp.send("WebAuthn.setUserVerified", { authenticatorId: reader.authenticatorId, isUserVerified: false });
+    await yes.click({ timeout: 45_000 });
+    await page.getByText("The cancellation wasn't approved. The invoice is still open.").waitFor();
+    await reader.cdp.send("WebAuthn.setUserVerified", { authenticatorId: reader.authenticatorId, isUserVerified: true });
+  }
+  await yes.click({ timeout: 45_000 });
+  await page.locator(".status.cancelled").waitFor({ timeout: 60_000 });
+  assert.equal(await button("Cancel this invoice").count(), 0);
+  assert.equal(await button("Copy pay link").count() + await page.locator(".qr").count(), 0);
+  await shot("cancelled-invoice");
+
+  await page.goto(`${BASE}/dashboard`);
+  assert.match(await page.locator(`a[href="${new URL(here).pathname}"]`).innerText(), /Cancelled/);
+  await page.goto(link);
+  await page.getByRole("heading", { name: "Cancelled" }).waitFor();
+  assert.equal(await page.getByRole("button", { name: /^(Pay|Continue)/ }).count(), 0);
+  await shot("cancelled-pay");
+  // A file knows nothing of our database, so this answer comes from Stellar.
+  await page.goto(`${BASE}/check`);
+  await page.getByLabel("Choose an invoice file").setInputFiles({ name: "invoice.json", mimeType: "application/json", buffer: Buffer.from(signed) });
+  await page.getByRole("heading", { name: "Cancelled" }).waitFor();
+  // Even someone who skips our pages can't pay it. Error 4 is "cancelled".
+  const f = JSON.parse(signed);
+  const fields = {
+    id: BigInt(f.id), token: f.token, amount: BigInt(f.amount), expires_at: BigInt(f.expiresAt),
+    details_hash: hashDetails(f.details, Uint8Array.from(Buffer.from(f.salt, "hex"))),
+  };
+  await assert.rejects(simulate(owner, (auth) => Operation.invokeContractFunction({
+    contract: VAULT, function: "pay_invoice", auth,
+    args: [new Address(owner.publicKey()).toScVal(), new Address(invoiceAddress(VAULT, fields.id)).toScVal(), toStruct(fields),
+      i128(fields.amount), nativeToScVal(Uint8Array.from(Buffer.from(f.signature, "base64")))],
+  })), /#4/);
+  assert.deepEqual(errors, []);
+});
+
 test("the fee service only sends our own calls", async () => {
   const post = (headers, body) => fetch(`${BASE}/api/relay`, { method: "POST", redirect: "manual", headers, body });
   assert.equal((await post({ "content-type": "application/json" }, "{}")).status, 307);
@@ -224,7 +299,7 @@ test("the fee service only sends our own calls", async () => {
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL(`${BASE}/dashboard`);
   const func = (contract, name) => Operation.invokeContractFunction({ contract, function: name, args: [] }).body.invokeHostFunctionOp.hostFunction.toXDR("base64");
-  for (const bad of [func(TOKEN, "transfer"), func(TOKEN, "payout_small"), func(VAULT, "void_invoice"), "junk"]) {
+  for (const bad of [func(TOKEN, "transfer"), func(TOKEN, "payout_small"), func(TOKEN, "void_invoice"), func(VAULT, "pay_invoice"), "junk"]) {
     const status = await page.evaluate((body) => fetch("/api/relay", {
       method: "POST", headers: { "content-type": "application/json" }, body,
     }).then((r) => r.status), JSON.stringify({ func: bad, auth: ["AAAA"] }));

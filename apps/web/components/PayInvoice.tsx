@@ -29,7 +29,7 @@ const WALLETS = [
   { name: "Varial", note: "Browser extension, once called Freighter.", busy: "Waiting for Varial", connect: connectVarial },
 ];
 
-export default function PayInvoice({ document, sample = false }: { document: unknown; sample?: boolean }) {
+export default function PayInvoice({ document, sample = false, cancelled = false }: { document: unknown; sample?: boolean; cancelled?: boolean }) {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
 
@@ -39,8 +39,9 @@ export default function PayInvoice({ document, sample = false }: { document: unk
   const check = useCallback(async () => {
     const mine = ++newest.current;
     const result = await verify(document);
-    if (mine === newest.current) setVerdict(result);
-  }, [document]);
+    // Our server can only make this stricter. It can never turn a bad result into a good one.
+    if (mine === newest.current) setVerdict(cancelled && result.state === "verified" ? { ...result, state: "void" } : result);
+  }, [document, cancelled]);
   useEffect(() => {
     setVerdict(null);
     void check();

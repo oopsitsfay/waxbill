@@ -41,7 +41,7 @@ export async function codeHash(vault: string): Promise<string | null> {
   }
 }
 
-async function isVoid(vault: string, id: bigint) {
+export async function isVoid(vault: string, id: bigint) {
   try {
     await server.getContractData(vault, nativeToScVal(["Voided", id], { type: ["symbol", "u64"] }), rpc.Durability.Persistent);
     return true;

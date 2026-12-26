@@ -40,8 +40,8 @@ export default async function Dashboard() {
             <ul className="invoices">
               {invoices.map((invoice) => {
                 const [amount, received, expires] = [invoice.amount, invoice.received, invoice.expires_at].map(BigInt);
-                const status = statusOf(amount, received);
-                const late = received < amount && expires < now;
+                const status = statusOf(amount, received, invoice.void);
+                const late = status !== "cancelled" && received < amount && expires < now;
                 return (
                   <li key={invoice.id}>
                     <Link href={`/invoices/${invoice.id}`}>
@@ -50,7 +50,7 @@ export default async function Dashboard() {
                       <span className="due">{late ? "Expired" : "Pay by"} {formatDate(expires)}</span>
                       <span className={`status ${status}`}>
                         {STATUS_TEXT[status]}
-                        {(status === "part-paid" || status === "overpaid") && `, ${formatAmount(received)} XLM received`}
+                        {(status === "part-paid" || status === "overpaid" || (status === "cancelled" && received > 0n)) && `, ${formatAmount(received)} XLM received`}
                       </span>
                     </Link>
                   </li>

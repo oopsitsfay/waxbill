@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkDraft } from "@/lib/draft";
-import { createInvoice } from "@/lib/invoices";
+import { createInvoice, getInvoice, noteIfCancelled } from "@/lib/invoices";
 import { markReviewed } from "@/lib/payments";
 import { requireMerchant, signIn, signOut } from "@/lib/session";
 
@@ -25,6 +25,20 @@ export async function markReviewedAction(form: FormData) {
   await requireMerchant();
   await markReviewed(form.getAll("event").map(String));
   revalidatePath("/dashboard");
+}
+
+// The browser says it cancelled this invoice. Stellar decides whether it did.
+export async function recordCancelledAction(id: string): Promise<boolean> {
+  await requireMerchant();
+  if (typeof id !== "string" || !(await getInvoice(id))) return false;
+  for (let i = 0; i < 6; i++) {
+    if (await noteIfCancelled(id).catch(() => false)) {
+      revalidatePath("/dashboard");
+      return true;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1_500)); // Stellar's servers can lag a moment
+  }
+  return false;
 }
 
 export async function createInvoiceAction(_: FormState, form: FormData): Promise<FormState> {

@@ -71,7 +71,7 @@ legend { font-weight: 600; padding: 0; }
 .due { color: var(--soft); font-size: .9rem; }
 .status { font-size: .9rem; font-weight: 600; }
 .invoices .status, .invoices .due { grid-column: 1 / -1; }
-.status.unpaid { color: var(--soft); font-weight: 400; }
+.status.unpaid, .status.cancelled { color: var(--soft); font-weight: 400; }
 .status.part-paid, .status.overpaid { color: #7a5200; }
 .status.paid { color: var(--ok); }
 .unmatched { margin-bottom: 2rem; }

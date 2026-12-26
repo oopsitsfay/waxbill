@@ -6,6 +6,7 @@ import {
 import { PASSPHRASE, VAULT, XLM } from "./config";
 import { db } from "./db";
 import { fromHex, toFields, toHex, type Details, type InvoiceDocument } from "./document";
+import { isVoid } from "./verify";
 
 export interface Merchant { vault: string; name: string; website: string; invoice_public_key: string }
 
@@ -33,6 +34,13 @@ export const getInvoice = async (id: string) =>
 
 export const getInvoiceByLink = async (token: string) =>
   (await db().query<InvoiceRow>(`${SELECT} WHERE i.link_token = $1`, [token])).rows[0];
+
+// Marks an invoice cancelled only if the vault on Stellar says so. Cancelling can't be undone.
+export async function noteIfCancelled(id: string): Promise<boolean> {
+  if (!(await isVoid(VAULT, BigInt(id)))) return false;
+  await db().query("UPDATE invoices SET void = true WHERE vault = $1 AND id = $2", [VAULT, id]);
+  return true;
+}
 
 export const toDocument = (row: InvoiceRow): InvoiceDocument => ({
   version: 1, network: "testnet", vault: row.vault, id: row.id, token: row.token, amount: row.amount,

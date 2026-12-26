@@ -17,13 +17,13 @@ async function apiKey(): Promise<string> {
   return (await saved())!;
 }
 
-// We only pay for two things: a payout from this vault, and setting up a passkey account.
+// We only pay for what the vault's owner does here, payouts and cancelled invoices, and setting up a passkey account.
 export function isAllowed(func: string): boolean {
   try {
     const call = xdr.HostFunction.fromXDR(func, "base64");
     if (call.type === "hostFunctionTypeInvokeContract") {
       const { contractAddress, functionName } = call.invokeContract;
-      return Address.fromScAddress(contractAddress).toString() === VAULT && /^payout_(small|large)$/.test(functionName.toString());
+      return Address.fromScAddress(contractAddress).toString() === VAULT && /^(payout_(small|large)|void_invoice)$/.test(functionName.toString());
     }
     if (call.type === "hostFunctionTypeCreateContractV2") {
       const { executable } = call.createContractV2;

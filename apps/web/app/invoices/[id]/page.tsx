@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import CancelInvoice from "@/components/CancelInvoice";
 import CopyLink from "@/components/CopyLink";
 import KeepFresh from "@/components/KeepFresh";
 import SyncNotice from "@/components/SyncNotice";
 import { explorer } from "@/lib/config";
 import { parseDetails } from "@/lib/document";
 import { formatAmount, formatDate, shorten } from "@/lib/format";
-import { getInvoice } from "@/lib/invoices";
+import { getInvoice, noteIfCancelled } from "@/lib/invoices";
 import { payUrl, qrSvg } from "@/lib/link";
 import { listPayments, refreshBriefly } from "@/lib/payments";
 import { requireMerchant } from "@/lib/session";
@@ -23,17 +24,20 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const url = await payUrl(invoice.link_token);
   const payments = await listPayments(invoice.id);
   const [amount, received] = [BigInt(invoice.amount), BigInt(invoice.received)];
-  const status = statusOf(amount, received);
+  // Catches an invoice that was cancelled while the page that did it was closed.
+  const cancelled = invoice.void || (received < amount && await noteIfCancelled(invoice.id).catch(() => false));
+  const status = statusOf(amount, received, cancelled);
+  const open = received < amount && !cancelled && BigInt(invoice.expires_at) * 1000n > BigInt(Date.now());
   return (
     <>
       <p><Link className="back" href="/dashboard">All invoices</Link></p>
       <div className="bar"><h1>{invoice.customer}</h1><p className="big">{formatAmount(BigInt(invoice.amount))} XLM</p></div>
       <div className="columns">
         <section className="panel share">
-          <div className="qr" role="img" aria-label="QR code for the pay page" dangerouslySetInnerHTML={{ __html: await qrSvg(url) }} />
-          <p>Your customer scans this or opens the link. Anyone with the link can read the invoice.</p>
+          {!cancelled && <div className="qr" role="img" aria-label="QR code for the pay page" dangerouslySetInnerHTML={{ __html: await qrSvg(url) }} />}
+          <p>{cancelled ? "This invoice is cancelled. Anyone who opens the link is told not to pay." : "Your customer scans this or opens the link. Anyone with the link can read the invoice."}</p>
           <div className="choices">
-            <CopyLink url={url} />
+            {!cancelled && <CopyLink url={url} />}
             <a className="button quiet" href={url}>Open pay page</a>
             <a className="button quiet" href={`/invoices/${invoice.id}/file`}>Download signed file</a>
           </div>
@@ -45,6 +49,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           <p className={`status ${status}`} role="status">
             {STATUS_TEXT[status]}
             {status === "part-paid" && `, ${formatAmount(amount - received)} XLM left`}
+            {status === "cancelled" && received > 0n && `, ${formatAmount(received)} XLM received`}
             {status === "overpaid" && ` by ${formatAmount(received - amount)} XLM`}
           </p>
           {payments.length > 0 && (
@@ -72,6 +77,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             <dt>Invoice ID</dt><dd>{invoice.id}</dd>
             <dt>Invoice address</dt><dd>{invoice.address}</dd>
           </dl>
+          {open && <CancelInvoice id={invoice.id} received={received > 0n ? formatAmount(received) : ""} />}
         </section>
       </div>
     </>
