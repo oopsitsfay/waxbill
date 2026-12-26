@@ -72,7 +72,7 @@ export default function PayInvoice({ document, sample = false }: { document: unk
   return (
     <Letter tone={tone} title={title} text={text}>
       <div className={s.body}>
-        <Sheet verdict={verdict} />
+        <Sheet verdict={verdict} sample={sample} />
         <div className={s.panel}>
           {receipt ? (
             <Done receipt={receipt} left={verdict.amount - verdict.paid} again={() => setReceipt(null)} />
@@ -121,13 +121,14 @@ function Letter({ tone, title, text, children }: {
   );
 }
 
-function Sheet({ verdict }: { verdict: Checked }) {
+function Sheet({ verdict, sample }: { verdict: Checked; sample: boolean }) {
   const { details, amount, paid, expiresAt } = verdict;
   const part = paid > 0n && paid < amount;
   return (
     <article className={s.sheet} aria-label="Invoice">
       <p className={s.from}><b>{details.merchant.name}</b> is asking <b>{details.customer}</b> for</p>
-      <p className={s.amount}>{formatAmount(part ? amount - paid : amount)} <small>XLM</small></p>
+      <Amount value={part ? amount - paid : amount} />
+      {sample && <p>Every visitor shares this one. <strong>You pay just 1 XLM</strong>, in free test money.</p>}
       {part && <p className={s.progress}>{formatAmount(paid)} of {formatAmount(amount)} XLM is already paid.</p>}
       <table>
         <tbody>
@@ -141,6 +142,12 @@ function Sheet({ verdict }: { verdict: Checked }) {
       <p className={s.due}>Pay by {formatDate(expiresAt)}</p>
     </article>
   );
+}
+
+// Long amounts get smaller type, so the number and its currency stay on one line.
+function Amount({ value }: { value: bigint }) {
+  const text = formatAmount(value);
+  return <p className={`${s.amount} ${text.length > 7 ? s.long : ""}`}>{text} <small>XLM</small></p>;
 }
 
 function Pay({ verdict, sample, onPaid }: { verdict: Checked; sample: boolean; onPaid: (receipt: Receipt) => Promise<void> }) {
@@ -207,7 +214,7 @@ function Pay({ verdict, sample, onPaid }: { verdict: Checked; sample: boolean; o
     return (
       <section aria-label="Confirm your payment" data-later>
         <StepTitle key="confirm">Ready to send?</StepTitle>
-        <p className={s.amount}>{formatAmount(ready.amount)} <small>XLM</small></p>
+        <Amount value={ready.amount} />
         <dl className={s.lines}>
           <div><dt>To</dt><dd>{merchant.name}</dd></div>
           <div><dt>From</dt><dd className={s.code}>{shorten(wallet!.address)}</dd></div>
@@ -257,7 +264,6 @@ function Pay({ verdict, sample, onPaid }: { verdict: Checked; sample: boolean; o
           <input inputMode="decimal" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
         </label>
       )}
-      {sample && <p className={s.hint}>Everyone shares this sample, so 1 XLM is plenty. It&apos;s test money.</p>}
       <button className={s.main} onClick={choose}>{part ? "Continue" : `Pay ${formatAmount(left)} XLM`}</button>
       {!sample && (
         <button className={s.link} onClick={() => { setPart(!part); setError(""); }}>{part ? "Pay all of it" : "Pay part of it"}</button>
@@ -282,7 +288,7 @@ function Done({ receipt, left, again }: { receipt: Receipt; left: bigint; again:
   return (
     <section className={s.done} aria-label="Receipt" data-later>
       <StepTitle>Payment sent</StepTitle>
-      <p className={s.amount}>{formatAmount(receipt.amount)} <small>XLM</small></p>
+      <Amount value={receipt.amount} />
       <p>{left > 0n ? `${formatAmount(left)} XLM is left to pay.` : "Nothing is left to pay."}</p>
       <a className={s.onchain} href={explorer("tx", receipt.hash)} target="_blank" rel="noreferrer">See it on Stellar</a>
       {left > 0n && <button className={s.link} onClick={again}>Pay some more</button>}
