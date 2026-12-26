@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { isDemoReady } from "@/lib/demo";
 import Header from "@/components/Header";
 import { siteUrl } from "@/lib/link";
 import "./globals.css";
@@ -26,7 +27,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="en" className={`${inter.variable} ${oswald.variable} ${mono.variable}`}>
       <body>
         <p className="testnet">Testnet. The money here isn&apos;t real.</p>
-        <Header />
+        <Header demo={isDemoReady()} />
         <main>{children}</main>
       </body>
     </html>

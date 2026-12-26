@@ -2,14 +2,15 @@
 
 import { useActionState, useState } from "react";
 import { createInvoiceAction } from "@/app/actions";
+import { createDemoInvoiceAction } from "@/app/merchant/actions";
 import type { Draft } from "@/lib/draft";
 import { formatAmount, parseAmount } from "@/lib/format";
 
 const blank = { description: "", amount: "" };
 
 // With a draft, the form starts filled in. Nothing is signed until the merchant presses the button.
-export default function NewInvoice({ draft }: { draft?: Draft }) {
-  const [state, action, pending] = useActionState(createInvoiceAction, { error: "" });
+export default function NewInvoice({ draft, demo = false }: { draft?: Draft; demo?: boolean }) {
+  const [state, action, pending] = useActionState(demo ? createDemoInvoiceAction : createInvoiceAction, { error: "" });
   const [customer, setCustomer] = useState(draft?.customer ?? "");
   const [note, setNote] = useState(draft?.note ?? "");
   const [days, setDays] = useState(String(draft?.days ?? 14));

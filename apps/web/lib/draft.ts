@@ -23,3 +23,14 @@ export function checkDraft(draft: Draft) {
   if (lines.length < 1 || lines.length > 20) throw new Error("Add between 1 and 20 items");
   return { customer, lines, note: text(draft.note, 1000) };
 }
+
+// The New invoice form, checked and ready to sign.
+export function readDraft(form: FormData) {
+  const amounts = form.getAll("amount");
+  const days = Number(form.get("days"));
+  const draft = checkDraft({
+    customer: String(form.get("customer") ?? ""), note: String(form.get("note") ?? ""), days,
+    lines: form.getAll("description").map((value, i) => ({ description: String(value), amount: String(amounts[i] ?? "") })),
+  });
+  return { ...draft, expiresAt: BigInt(Math.floor(Date.now() / 1000) + days * 86_400) };
+}

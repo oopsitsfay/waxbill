@@ -24,7 +24,7 @@ const CONTRACT_ERRORS: Record<string, string> = {
   8: "Another payout went first. Start this one again.",
 };
 
-function explain(error: string): string {
+export function explain(error: string): string {
   if (/Error\(Crypto/.test(error)) return "The vault rejected the payout key's signature. Nothing was sent.";
   const code = /Error\(Contract, #(\d+)\)/.exec(error)?.[1];
   return (code && CONTRACT_ERRORS[code]) ?? "The network refused this payout. Nothing was sent.";
@@ -39,13 +39,13 @@ export const prepareCancel = (owner: string, id: string): Promise<Ready> =>
   prepareCall(owner, VAULT, "void_invoice", [nativeToScVal(BigInt(id), { type: "u64" })],
     () => "The network refused to cancel this. The invoice is still open.");
 
-export async function readVault(): Promise<VaultState> {
+export async function readVault(address = VAULT): Promise<VaultState> {
   const today = BigInt(Math.floor(Date.now() / 1000 / DAY));
   const spentKey = nativeToScVal(["Spent", XLM, today], { type: ["symbol", "address", "u64"] });
   const [instance, balance, spent] = await Promise.all([
-    server.getContractInstance(VAULT),
-    read(XLM, "balance", new Address(VAULT).toScVal()) as Promise<bigint>,
-    server.getContractData(VAULT, spentKey, rpc.Durability.Persistent).then(
+    server.getContractInstance(address),
+    read(XLM, "balance", new Address(address).toScVal()) as Promise<bigint>,
+    server.getContractData(address, spentKey, rpc.Durability.Persistent).then(
       ({ val: entry }) => (entry.type === "contractData" ? (scValToNative(entry.contractData.val) as bigint) : 0n),
       (error) => { if (error?.code === 404) return 0n; throw error; },
     ),
@@ -59,10 +59,10 @@ export async function readVault(): Promise<VaultState> {
 }
 
 // Catches mistakes the network would only explain with a number.
-export async function checkRequest(vault: VaultState, to: string, amount: bigint) {
+export async function checkRequest(vault: VaultState, to: string, amount: bigint, address = VAULT) {
   if (amount === 0n) throw new Error("Enter an amount above zero.");
   if (amount > vault.balance) throw new Error("The vault doesn't hold that much.");
-  if (to === VAULT) throw new Error("That's the vault's own address.");
+  if (to === address) throw new Error("That's the vault's own address.");
   if (StrKey.isValidEd25519PublicKey(to)) {
     await server.getAccount(to).catch(() => { throw new Error("That account isn't on testnet yet, so it can't receive XLM."); });
   } else if (!StrKey.isValidContract(to)) {

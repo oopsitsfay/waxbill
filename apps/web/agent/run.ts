@@ -1,5 +1,6 @@
 import "server-only";
 import { PROMPT } from "./prompt";
+import type { Shop } from "@/lib/shop";
 import { makeTools, type Drafts, type FileCheck } from "./tools";
 
 export type Reply = Drafts & { answer: string };
@@ -48,9 +49,9 @@ async function think(messages: Message[], tools: object[], deadline: number): Pr
   }
 }
 
-export async function ask(question: string, file: FileCheck | null): Promise<Reply> {
+export async function ask(question: string, file: FileCheck | null, shop: Shop): Promise<Reply> {
   const drafts: Drafts = { invoices: [], reminders: [] };
-  const tools = makeTools(drafts, file);
+  const tools = makeTools(drafts, file, shop);
   const offered = tools.map(({ name, description, parameters }) => ({ type: "function", function: { name, description, parameters } }));
   const deadline = Date.now() + PATIENCE;
   const messages: Message[] = [

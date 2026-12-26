@@ -1,9 +1,10 @@
 // Creates the tables and the merchant row. Safe to run again.
 // Checks that INVOICE_KEY_SEED is the key the vault onchain expects.
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import pg from "pg";
 import { Networks, contract } from "@stellar/stellar-sdk";
-import { fingerprint, keysFromSeed } from "@invoice-vault/signing";
+import { fingerprint, hashDetails, invoiceAddress, keysFromSeed } from "@invoice-vault/signing";
 
 const required = (name) => process.env[name] || (() => { throw new Error(`Set ${name}`); })();
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -22,14 +23,39 @@ const client = await contract.Client.from({
 const onchain = Buffer.from((await client.invoice_key()).result);
 if (!onchain.equals(publicKey)) throw new Error("INVOICE_KEY_SEED doesn't match the vault's invoice key");
 
+const demoSeed = process.env.DEMO_INVOICE_KEY_SEED?.trim();
+const demo = JSON.parse(read("../../../deployments/demo.json"));
+if (demoSeed) {
+  const reader = await contract.Client.from({ rpcUrl: "https://soroban-testnet.stellar.org", networkPassphrase: Networks.TESTNET, contractId: demo.vault });
+  const key = Buffer.from(keysFromSeed(Uint8Array.from(Buffer.from(demoSeed, "hex"))).publicKey);
+  if (!Buffer.from((await reader.invoice_key()).result).equals(key)) throw new Error("DEMO_INVOICE_KEY_SEED doesn't match the open shop's vault");
+  demo.key = key.toString("hex");
+}
+
 const db = new pg.Client({ connectionString: required("DATABASE_URL") });
 await db.connect();
 await db.query(read("schema.sql"));
-await db.query(
+const saveMerchant = (...values) => db.query(
   `INSERT INTO merchants (vault, name, website, invoice_public_key) VALUES ($1, $2, $3, $4)
-   ON CONFLICT (vault) DO UPDATE SET name = $2, website = $3, invoice_public_key = $4`,
-  [vault, required("MERCHANT_NAME"), required("MERCHANT_WEBSITE"), publicKey.toString("hex")],
+   ON CONFLICT (vault) DO UPDATE SET name = $2, website = $3, invoice_public_key = $4`, values,
 );
+await saveMerchant(vault, required("MERCHANT_NAME"), required("MERCHANT_WEBSITE"), publicKey.toString("hex"));
+
+// The open shop and the example invoices every visitor sees. Two of them were really paid.
+if (demo.key) {
+  const examples = JSON.parse(read("examples.json"));
+  const { name, website } = JSON.parse(examples[0].details).merchant;
+  await saveMerchant(demo.vault, name, website, demo.key);
+  for (const [i, e] of examples.entries()) {
+    const fromHex = (text) => Uint8Array.from(Buffer.from(text, "hex"));
+    await db.query(
+      `INSERT INTO invoices (id, vault, link_token, address, token, amount, expires_at, customer, details, salt, details_hash, signature, visitor, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'example', timestamptz '2026-12-27' - make_interval(hours => $13)) ON CONFLICT DO NOTHING`,
+      [e.id, e.vault, randomBytes(18).toString("base64url"), invoiceAddress(e.vault, BigInt(e.id)), e.token, e.amount, e.expiresAt,
+        JSON.parse(e.details).customer, e.details, e.salt, Buffer.from(hashDetails(e.details, fromHex(e.salt))).toString("hex"), e.signature, i],
+    );
+  }
+}
 await db.end();
 console.log(`Ready. Publish these on ${process.env.MERCHANT_WEBSITE}:`);
 console.log(`  Vault ${vault}\n  Key   ${fingerprint(publicKey)}`);

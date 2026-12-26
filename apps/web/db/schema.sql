@@ -52,3 +52,13 @@ CREATE TABLE IF NOT EXISTS settings (
   name  text PRIMARY KEY,
   value text NOT NULL
 );
+
+-- The open shop at /merchant. Who made an invoice there: a random ID from their browser, or 'example'.
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS visitor text;
+
+-- Counts what visitors did in the last day, for the limits in lib/demo.ts.
+CREATE TABLE IF NOT EXISTS demo_use (
+  kind    text NOT NULL,
+  visitor text NOT NULL,
+  at      timestamptz NOT NULL DEFAULT now()
+);

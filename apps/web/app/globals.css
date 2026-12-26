@@ -104,6 +104,8 @@ td:last-child { text-align: right; padding-left: 1rem; font-variant-numeric: tab
 .opener h1 { font-size: 3.5rem; }
 .opener .file input { padding: .8rem; background: #fff; border: 0; }
 /* For someone reading the invoice on a computer. */
+.return { max-width: 62rem; margin: 0 auto 1rem; }
+.return a, .return a:hover { display: inline-flex; align-items: center; min-height: 2.75rem; color: #fff; }
 .phone { max-width: 62rem; margin: 1rem auto 0; color: #fff; }
 .phone summary { cursor: pointer; min-height: 2.75rem; padding: .6rem 0; }
 .qr { width: 14rem; max-width: 100%; background: #fff; overflow: hidden; margin-bottom: 1rem; }

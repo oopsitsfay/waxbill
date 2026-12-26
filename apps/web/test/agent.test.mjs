@@ -130,6 +130,22 @@ test("lists late payers", async () => {
   assert.doesNotMatch(text, /Partial Pat|Hostile Hal|Cancelled Cat/);
 });
 
+test("the open shop's assistant sees none of this", async () => {
+  let listed;
+  script = (body, turn) => {
+    if (turn === 0) return [call("list_invoices", { show: "all" }), call("get_invoice", { invoice_id: late.id })];
+    listed = results(body).join("\n");
+    return [say("Listed.")];
+  };
+  const response = await fetch(`${BASE}/api/merchant/agent`, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: "Show everything" }),
+  });
+  assert.equal((await response.json()).answer, "Listed.");
+  assert.match(listed, /Riverside Books/);
+  assert.match(listed, /There is no invoice with that ID/);
+  assert.doesNotMatch(listed, /Late Larry|Partial Pat|Hostile Hal/);
+});
+
 test("a cancelled invoice is never chased", async () => {
   let answer;
   await askFor("Remind Cat", (body, turn) => {

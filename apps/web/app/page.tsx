@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Dots from "@/components/Dots";
 import SealDemo from "@/components/SealDemo";
+import { isDemoReady } from "@/lib/demo";
 import { explorer, REPO, VAULT, XLM } from "@/lib/config";
 import assistant from "./shots/assistant.webp";
 import dashboard from "./shots/dashboard.webp";
@@ -24,6 +25,7 @@ const MERCHANT = [
 export default function Home() {
   const token = process.env.DEMO_PAY_TOKEN;
   const sample = token ? `/pay/${encodeURIComponent(token)}` : "/check";
+  const demo = isDemoReady();
   return (
     <div className="home">
       <section className={s.hero}>
@@ -33,7 +35,7 @@ export default function Home() {
         <p className={s.what}>Every invoice gets its own Stellar address and is signed by the merchant, so you know who paid for what, and an altered invoice is rejected.</p>
         <div className={s.pills}>
           <Link className={s.white} href={sample}>{token ? "Pay a sample invoice" : "Check an invoice"}</Link>
-          <a className={s.night} href="#how">See how it works</a>
+          {demo ? <Link className={s.night} href="/merchant">Try it as the merchant</Link> : <a className={s.night} href="#how">See how it works</a>}
         </div>
         <p className={s.small}><a href={explorer("contract", VAULT)}>Live on Stellar testnet</a></p>
       </section>
@@ -86,7 +88,7 @@ export default function Home() {
       <section className={s.paper}>
         <div className={s.head}>
           <h2>What the merchant gets</h2>
-          <p>All the money lands in one vault, controlled by a contract on Stellar. These pages show sample customers.</p>
+          <p>All the money lands in one vault, controlled by a contract on Stellar. {demo ? <><Link href="/merchant">Open a pretend shop and try it</Link>, no sign-in needed.</> : "These pages show sample customers."}</p>
         </div>
         <div className={s.shots} tabIndex={0} role="group" aria-label="Merchant pages">
           {MERCHANT.map(({ image, alt, title, text }) => (
@@ -171,7 +173,7 @@ export default function Home() {
           <Link className={s.white} href="/check">Check an invoice</Link>
           <a className={s.night} href={REPO}>Read the code</a>
         </div>
-        <Link className={s.under} href="/login">Merchant sign in</Link>
+        {demo ? <Link className={s.under} href="/merchant">Try it as the merchant</Link> : <Link className={s.under} href="/login">Merchant sign in</Link>}
         <p className={s.small}>Waxbill runs on Stellar testnet and is not audited.</p>
       </section>
     </div>

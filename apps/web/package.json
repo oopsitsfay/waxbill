@@ -13,6 +13,7 @@
     "test": "node --env-file-if-exists=.env.local --test test/indexer.test.mjs",
     "test:agent": "node --env-file-if-exists=.env.local --test test/agent.test.mjs",
     "test:payouts": "node --env-file-if-exists=.env.local --test test/payouts.test.mjs",
+    "test:merchant": "node --env-file-if-exists=.env.local --test test/merchant.test.mjs",
     "test:e2e": "node --env-file-if-exists=.env.local --test test/e2e.test.mjs"
   },
   "dependencies": {

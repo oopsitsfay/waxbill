@@ -2,10 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { checkDraft } from "@/lib/draft";
+import { readDraft } from "@/lib/draft";
 import { createInvoice, getInvoice, noteIfCancelled } from "@/lib/invoices";
 import { markReviewed } from "@/lib/payments";
 import { requireMerchant, signIn, signOut } from "@/lib/session";
+import { MINE } from "@/lib/shop";
 
 export interface FormState { error: string }
 
@@ -23,16 +24,16 @@ export async function signOutAction() {
 
 export async function markReviewedAction(form: FormData) {
   await requireMerchant();
-  await markReviewed(form.getAll("event").map(String));
+  await markReviewed(form.getAll("event").map(String), MINE);
   revalidatePath("/dashboard");
 }
 
 // The browser says it cancelled this invoice. Stellar decides whether it did.
 export async function recordCancelledAction(id: string): Promise<boolean> {
   await requireMerchant();
-  if (typeof id !== "string" || !(await getInvoice(id))) return false;
+  if (typeof id !== "string" || !(await getInvoice(id, MINE))) return false;
   for (let i = 0; i < 6; i++) {
-    if (await noteIfCancelled(id).catch(() => false)) {
+    if (await noteIfCancelled(id, MINE).catch(() => false)) {
       revalidatePath("/dashboard");
       return true;
     }
@@ -45,13 +46,7 @@ export async function createInvoiceAction(_: FormState, form: FormData): Promise
   await requireMerchant();
   let id: string;
   try {
-    const amounts = form.getAll("amount");
-    const days = Number(form.get("days"));
-    const invoice = checkDraft({
-      customer: String(form.get("customer") ?? ""), note: String(form.get("note") ?? ""), days,
-      lines: form.getAll("description").map((value, i) => ({ description: String(value), amount: String(amounts[i] ?? "") })),
-    });
-    id = await createInvoice({ ...invoice, expiresAt: BigInt(Math.floor(Date.now() / 1000) + days * 86_400) });
+    id = await createInvoice(readDraft(form), MINE);
   } catch (error) {
     console.error(error);
     return { error: error instanceof Error ? `${error.message}.` : "The invoice wasn't created." };

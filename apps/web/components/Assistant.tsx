@@ -14,7 +14,7 @@ const HEADINGS: Record<FileCheck["state"], string> = {
 };
 const IDEAS = ["Who is late?", "Which invoices are part-paid or overpaid?", "Write reminders for everyone who is late"];
 
-export default function Assistant() {
+export default function Assistant({ demo = false }: { demo?: boolean }) {
   const [question, setQuestion] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -27,7 +27,7 @@ export default function Assistant() {
     const next = { count: ++count.current };
     try {
       const body = { question: text || "Why was this invoice rejected?", ...(file && { file: file.size < 100_000 ? await file.text() : "" }) };
-      const response = await fetch("/api/agent", {
+      const response = await fetch(demo ? "/api/merchant/agent" : "/api/agent", {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
       });
       if (response.redirected) return location.assign("/login");
@@ -78,7 +78,7 @@ export default function Assistant() {
         </section>
       ))}
       {result?.invoices?.map((draft, i) => (
-        <div className="pay" key={`${result.count}-i${i}`}><NewInvoice draft={draft} /></div>
+        <div className="pay" key={`${result.count}-i${i}`}><NewInvoice draft={draft} demo={demo} /></div>
       ))}
     </>
   );

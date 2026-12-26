@@ -33,7 +33,7 @@ Run in the repo root:
 - `npm run pay:testnet` pays a real test invoice and proves an altered copy fails
 
 Run in `apps/web`: `npm run db:setup`, `npm run dev`, `npm run typecheck`,
-`npm test` (indexer, needs Postgres), `npm run build && npm run test:e2e`, then `npm run test:payouts`.
+`npm test` (indexer, needs Postgres), `npm run test:merchant` (the open shop), `npm run build && npm run test:e2e`, then `npm run test:payouts`.
 `npm run test:agent` uses a stand-in for the AI model and needs a local database. Settings are in `.env.example`.
 
 ## Rules
@@ -66,6 +66,11 @@ Run in `apps/web`: `npm run db:setup`, `npm run dev`, `npm run typecheck`,
 - **Save events early.** Stellar's RPC keeps about 7 days by default.
 - **A signature proves a key, not a business.** The pay page warns when a vault is new
   to the payer. Merchants publish their vault address and key fingerprint on their site.
+
+- **Two shops.** `/merchant` is open to everyone and uses only the demo vault, keys and invoices
+  (`lib/demo.ts`). `/dashboard` is the real merchant's: every page and action there calls
+  `requireMerchant()` first. Pass the right `Shop` to every query. The demo owner's key is on the
+  server because that money is pretend. Never do that with the real vault.
 
 - **The homepage says only what works.** Anything else goes under "Next". Say "live on
   testnet", "post-quantum signed" and "an altered invoice is rejected". Never "quantum-proof",

@@ -5,6 +5,7 @@ import { formatAmount, formatDate } from "@/lib/format";
 import { getInvoice, listInvoices, toDocument, type InvoiceRow } from "@/lib/invoices";
 import { payUrl } from "@/lib/link";
 import { listPayments, listUnmatched } from "@/lib/payments";
+import type { Shop } from "@/lib/shop";
 import { statusOf } from "@/lib/status";
 import { verify, type Verdict } from "@/lib/verify";
 
@@ -38,14 +39,14 @@ const REASONS: Record<Exclude<Verdict["state"], "do-not-pay">, string> = {
 const reasonFor = (verdict: Verdict) => (verdict.state === "do-not-pay" ? verdict.reason : REASONS[verdict.state]);
 
 // Runs the pay page's own check, then compares the file with the invoice we have under the same ID.
-export async function checkFile(text: string): Promise<FileCheck> {
+export async function checkFile(text: string, shop: Shop): Promise<FileCheck> {
   let input: unknown = null;
   try { input = JSON.parse(text); } catch { /* the check turns this away */ }
   const verdict = await verify(input);
   const changed: string[] = [];
   try {
     const file = parseDocument(input);
-    const row = await getInvoice(file.id);
+    const row = await getInvoice(file.id, shop);
     if (!row) changed.push("We have no invoice with this ID.");
     else changed.push(...differences(toDocument(row), file));
   } catch { /* not a readable invoice, so there is nothing to compare */ }
@@ -96,9 +97,9 @@ const tool = <T>(spec: { name: string; description: string; parameters: Schema; 
 
 // Everything the assistant can do. None of these signs, pays, voids or saves anything.
 // Drafts go to the page through `drafts`, and nothing happens until the merchant acts on them.
-export function makeTools(drafts: Drafts, file: FileCheck | null) {
+export function makeTools(drafts: Drafts, file: FileCheck | null, shop: Shop) {
   const find = async (id: string) => {
-    const row = await getInvoice(id);
+    const row = await getInvoice(id, shop);
     if (!row) throw new Error("There is no invoice with that ID");
     return row;
   };
@@ -111,7 +112,7 @@ export function makeTools(drafts: Drafts, file: FileCheck | null) {
         properties: { show: { type: "string", enum: ["all", "late", "unpaid", "part-paid", "paid", "overpaid", "cancelled"] } },
       },
       run: async ({ show }: { show: string }) => {
-        const all = (await listInvoices()).map(summary);
+        const all = (await listInvoices(shop)).map(summary);
         const matching = all.filter((i) => show === "all" || (show === "late" ? i.late : i.status === show));
         // The free plan reads only so much a minute.
         return JSON.stringify({ total: matching.length, shown: matching.slice(0, 20) });
@@ -125,7 +126,7 @@ export function makeTools(drafts: Drafts, file: FileCheck | null) {
       },
       run: async ({ invoice_id }: { invoice_id: string }) => {
         const row = await find(invoice_id);
-        const [payments, verdict] = await Promise.all([listPayments(row.id), verify(toDocument(row))]);
+        const [payments, verdict] = await Promise.all([listPayments(row.id, shop), verify(toDocument(row))]);
         const details = parseDetails(row.details);
         return JSON.stringify({
           ...summary(row), check: verdict.state, check_reason: reasonFor(verdict),
@@ -138,7 +139,7 @@ export function makeTools(drafts: Drafts, file: FileCheck | null) {
       name: "list_unmatched_payments",
       description: "Lists money that reached the vault without matching any invoice, and that the merchant hasn't looked at yet.",
       parameters: { type: "object", required: [], properties: {} },
-      run: async () => JSON.stringify((await listUnmatched()).slice(0, 20).map((p) => ({
+      run: async () => JSON.stringify((shop.visitors ? [] : await listUnmatched(shop)).slice(0, 20).map((p) => ({
         amount: xlm(BigInt(p.amount)), from: p.payer, paid_at: day(p.paid_at), invoice_id: p.invoice_id,
       }))),
     }),

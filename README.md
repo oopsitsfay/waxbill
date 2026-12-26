@@ -117,6 +117,15 @@ checks that the invoice key matches the vault. Never add the payout seed or the 
 The test site is https://waxbill.vercel.app. To run the browser test against it, set
 `BASE_URL` to that address. Pushes to `claude/` branches don't publish by themselves.
 
+### The open shop
+
+`/merchant` is a pretend shop that anyone can use without a password. Each visitor sees the examples in
+`db/examples.json` and the invoices they made themselves, by a random ID in a cookie. It has its own
+vault (`deployments/demo.json`) and keys. Its server approves cancelled invoices and payouts of up to
+10 XLM for the visitor, so its owner's key is on the server: only for test money. `lib/demo.ts` holds
+the daily limits. `npm run test:merchant` tests it with two visitors. The signed-in dashboard stays at
+`/dashboard`, and the site links to it only when the open shop is off.
+
 ### Assistant
 
 `/assistant` answers the merchant's questions with Qwen, an open model that Groq runs for free. It lists late, part-paid and overpaid

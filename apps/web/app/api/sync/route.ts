@@ -1,4 +1,6 @@
+import { demoShop, isDemoReady } from "@/lib/demo";
 import { refreshPayments } from "@/lib/payments";
+import { MINE } from "@/lib/shop";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -7,6 +9,6 @@ export const maxDuration = 60;
 // 7 days) even if nobody opens the dashboard. It's public, but it says nothing about the
 // payments, and the indexer checks Stellar at most once every few seconds.
 export async function GET() {
-  await refreshPayments();
+  await Promise.all([refreshPayments(MINE), isDemoReady() && refreshPayments(await demoShop())]);
   return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
 }

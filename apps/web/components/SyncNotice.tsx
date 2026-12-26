@@ -1,11 +1,12 @@
 import { formatDate } from "@/lib/format";
 import { getSyncState } from "@/lib/payments";
+import type { Shop } from "@/lib/shop";
 
 const date = (d: Date) => formatDate(BigInt(Math.floor(d.getTime() / 1000)));
 
 // Says so when the payment status might be out of date or incomplete.
-export default async function SyncNotice() {
-  const state = await getSyncState();
+export default async function SyncNotice({ shop }: { shop: Shop }) {
+  const state = await getSyncState(shop);
   return (
     <>
       {(!state || state.behind) && (
