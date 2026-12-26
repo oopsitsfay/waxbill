@@ -6,6 +6,7 @@ import deployment from "../../../deployments/demo.json";
 import { prepareCall } from "./call";
 import { PASSPHRASE, XLM } from "./config";
 import { db } from "./db";
+import { demoKey } from "./demo-key.mjs";
 import { formatAmount } from "./format";
 import { getInvoice, noteIfCancelled } from "./invoices";
 import { checkRequest, explain, readVault } from "./payout";
@@ -21,7 +22,7 @@ export const PAYOUT_MAX = 10n * 10_000_000n;
 
 const COOKIE = "visitor";
 const LIFETIME = 30 * 24 * 60 * 60; // seconds
-export const isDemoReady = () => !!process.env.DEMO_INVOICE_KEY_SEED && !!process.env.DEMO_OWNER_SECRET;
+export const isDemoReady = () => process.env.DEMO_SHOP === "on";
 
 async function readVisitor(): Promise<string | null> {
   const id = (await cookies()).get(COOKIE)?.value ?? "";
@@ -29,7 +30,7 @@ async function readVisitor(): Promise<string | null> {
 }
 
 const shopFor = (visitor: string | null): Shop => ({
-  vault: DEMO_VAULT, since: deployment.deployLedger, home: "/merchant", base: "/merchant", seedName: "DEMO_INVOICE_KEY_SEED",
+  vault: DEMO_VAULT, since: deployment.deployLedger, home: "/merchant", base: "/merchant", seed: () => demoKey("invoice"),
   visitors: visitor ? [EXAMPLE, visitor] : [EXAMPLE],
 });
 
@@ -73,7 +74,7 @@ async function approve(name: "void_invoice" | "payout_small", args: xdr.ScVal[],
   const ready = await prepareCall(DEMO_VAULT, DEMO_VAULT, name, args, problem);
   const [operation] = TransactionBuilder.fromXDR(ready.xdr, PASSPHRASE).operations;
   if (operation.type !== "invokeHostFunction" || operation.auth?.length !== 1) throw new Error("Unexpected call. Nothing was sent.");
-  const owner = Keypair.fromSecret(process.env.DEMO_OWNER_SECRET!.trim());
+  const owner = Keypair.fromRawEd25519Seed(Buffer.from(demoKey("owner")));
   const auth = await authorizeEntry(operation.auth[0], owner, ready.ledger + 60, PASSPHRASE);
   const { hash, error } = await relay(operation.func.toXDR("base64"), [auth.toXDR("base64")]);
   if (!hash) throw new Error(error ?? "The fee service refused this. Nothing was sent.");

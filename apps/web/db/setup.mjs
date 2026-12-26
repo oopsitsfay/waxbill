@@ -3,8 +3,9 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import pg from "pg";
-import { Networks, contract } from "@stellar/stellar-sdk";
+import { Keypair, Networks, contract } from "@stellar/stellar-sdk";
 import { fingerprint, hashDetails, invoiceAddress, keysFromSeed } from "@invoice-vault/signing";
+import { demoKey } from "../lib/demo-key.mjs";
 
 const required = (name) => process.env[name] || (() => { throw new Error(`Set ${name}`); })();
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -23,12 +24,14 @@ const client = await contract.Client.from({
 const onchain = Buffer.from((await client.invoice_key()).result);
 if (!onchain.equals(publicKey)) throw new Error("INVOICE_KEY_SEED doesn't match the vault's invoice key");
 
-const demoSeed = process.env.DEMO_INVOICE_KEY_SEED?.trim();
 const demo = JSON.parse(read("../../../deployments/demo.json"));
-if (demoSeed) {
+if (process.env.DEMO_SHOP === "on") {
   const reader = await contract.Client.from({ rpcUrl: "https://soroban-testnet.stellar.org", networkPassphrase: Networks.TESTNET, contractId: demo.vault });
-  const key = Buffer.from(keysFromSeed(Uint8Array.from(Buffer.from(demoSeed, "hex"))).publicKey);
-  if (!Buffer.from((await reader.invoice_key()).result).equals(key)) throw new Error("DEMO_INVOICE_KEY_SEED doesn't match the open shop's vault");
+  const key = Buffer.from(keysFromSeed(demoKey("invoice")).publicKey);
+  const owner = Keypair.fromRawEd25519Seed(Buffer.from(demoKey("owner"))).publicKey();
+  if (!Buffer.from((await reader.invoice_key()).result).equals(key) || owner !== demo.owner) {
+    throw new Error("The vault in deployments/demo.json wasn't made with this SESSION_SECRET. Run scripts/make-demo.mjs, or remove DEMO_SHOP");
+  }
   demo.key = key.toString("hex");
 }
 

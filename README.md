@@ -121,9 +121,9 @@ The test site is https://waxbill.vercel.app. To run the browser test against it,
 
 `/merchant` is a pretend shop that anyone can use without a password. Each visitor sees the examples in
 `db/examples.json` and the invoices they made themselves, by a random ID in a cookie. It has its own
-vault (`deployments/demo.json`) and keys. Its server approves cancelled invoices and payouts of up to
+vault (`deployments/demo.json`), and its keys are worked out from `SESSION_SECRET`. Its server approves cancelled invoices and payouts of up to
 10 XLM for the visitor, so its owner's key is on the server: only for test money. `lib/demo.ts` holds
-the daily limits. `npm run test:merchant` tests it with two visitors. The signed-in dashboard stays at
+the daily limits. To make your own, run `scripts/make-demo.mjs`, then set `DEMO_SHOP=on`. `npm run test:merchant` tests it with two visitors. The signed-in dashboard stays at
 `/dashboard`, and the site links to it only when the open shop is off.
 
 ### Assistant

@@ -1,5 +1,5 @@
 // The open shop at /merchant, used by two strangers in real browsers, with real testnet payments.
-// Needs a build, npm run db:setup, and both DEMO_ settings in .env.local. BASE_URL tests a site that is online.
+// Needs a build, npm run db:setup, and DEMO_SHOP=on in .env.local. BASE_URL tests a site that is online.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";

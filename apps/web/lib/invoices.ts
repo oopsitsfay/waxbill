@@ -54,9 +54,7 @@ export const toDocument = (row: InvoiceRow): InvoiceDocument => ({
 
 export async function createInvoice(input: Omit<Details, "merchant"> & { expiresAt: bigint }, shop: Shop, visitor: string | null = null): Promise<string> {
   const merchant = await getMerchant(shop);
-  const seed = process.env[shop.seedName]?.trim() ?? "";
-  if (!/^[0-9a-f]{64}$/i.test(seed)) throw new Error(`${shop.seedName} is not set correctly`);
-  const keys = keysFromSeed(fromHex(seed));
+  const keys = keysFromSeed(shop.seed());
 
   const id = newInvoiceId();
   const details: Details = {
@@ -71,9 +69,9 @@ export async function createInvoice(input: Omit<Details, "merchant"> & { expires
   const fields = toFields(unsigned);
   const message = buildMessage(networkId(PASSPHRASE), shop.vault, fields);
   const signature = signInvoice(message, keys.secretKey);
-  // Catches a seed that isn't the one this vault was set up with.
+  // Catches a key that isn't the one this vault was set up with.
   if (!checkInvoice(signature, message, fromHex(merchant.invoice_public_key))) {
-    throw new Error(`${shop.seedName} doesn't match this vault`);
+    throw new Error("The invoice key doesn't match this vault");
   }
 
   await db().query(
