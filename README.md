@@ -115,7 +115,7 @@ add the other settings from `.env.example`. Each build creates or updates the ta
 checks that the invoice key matches the vault. Never add the payout seed or the owner's key.
 
 The test site is https://waxbill.vercel.app. To run the browser test against it, set
-`BASE_URL` to that address. Pushes to `claude/` branches don't publish by themselves.
+`BASE_URL` to that address.
 
 ### The open shop
 
