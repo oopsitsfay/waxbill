@@ -18,7 +18,7 @@ const file = (path: string) => `${REPO}/blob/HEAD/${path}`;
 const MERCHANT = [
   { image: dashboard, alt: "The dashboard, with invoices marked paid, part paid and not paid", title: "See who paid", text: "Every invoice has its own address, so each payment finds its own invoice. Paid, part paid and overpaid show by themselves." },
   { image: assistant, alt: "The assistant, with a drafted invoice waiting for approval", title: "Hand off the chasing", text: "The assistant finds late payers and drafts invoices and reminders. It holds no keys. You sign and send." },
-  { image: payouts, alt: "The payouts page, showing the vault's money and what's left of today's limit", title: "Take the money out", text: "Small payouts need your fingerprint or face. Large ones also need a second, post-quantum key that never touches our server." },
+  { image: payouts, alt: "The payouts page, showing the vault's money and what's left of today's limit", title: "Take the money out", text: "Small payouts need your fingerprint or face. Large ones also need a second ML-DSA key that never touches our server." },
 ];
 
 // Say only what works today. Anything else belongs under "Next".
@@ -61,7 +61,7 @@ export default function Home() {
         <div className={s.head}><h2>How it works</h2></div>
         <ol className={s.tour}>
           <li><h3>Create</h3><p>The merchant fills in the customer, the items, the amount and the days to pay.</p></li>
-          <li><h3>Sign</h3><p>The invoice gets its own Stellar address and the merchant&apos;s post-quantum signature (ML-DSA).</p></li>
+          <li><h3>Sign</h3><p>The invoice gets its own Stellar address and the merchant&apos;s ML-DSA signature.</p></li>
           <li><h3>Pay</h3><p>The customer opens the link, sees it&apos;s verified and pays. The contract checks the signature again before it takes the money.</p></li>
           <li><h3>Done</h3><p>The invoice turns to paid, part paid or overpaid on the dashboard by itself.</p></li>
         </ol>
@@ -126,7 +126,7 @@ export default function Home() {
               A muxed contract address (W…) is the vault&apos;s address with a 64-bit ID packed inside. The ID is the invoice
               ID, so thousands of invoices share one vault and every payment still says which one it is for.
             </More>
-            <More title="A post-quantum signature, checked by the contract">
+            <More title="An ML-DSA signature, checked by the contract">
               ML-DSA-65 is a signature standard (NIST FIPS 204) built to resist quantum computers. The contract checks it
               inside <code>pay_invoice</code>, before any money moves. It covers the network, the vault, the amount, the
               expiry and a hash of the details. Stellar&apos;s own network signatures are still Ed25519.
@@ -174,7 +174,7 @@ export default function Home() {
           <a className={s.night} href={REPO}>Read the code</a>
         </div>
         {demo ? <Link className={s.under} href="/merchant">Try it as the merchant</Link> : <Link className={s.under} href="/login">Merchant sign in</Link>}
-        <p className={s.small}>Waxbill runs on Stellar testnet and is not audited.</p>
+        <p className={s.small}>Waxbill runs on Stellar testnet.</p>
       </section>
     </div>
   );

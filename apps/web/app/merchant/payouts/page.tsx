@@ -24,8 +24,8 @@ export default async function MerchantPayoutsPage() {
       ) : <p className="caution">Couldn&apos;t read the vault from Stellar. Reload the page to try again.</p>}
       <DemoPayout max={formatAmount(PAYOUT_MAX)} />
       <p className="due">
-        In a real shop, the owner approves every payout with a fingerprint or face, and a large one also needs a second,
-        post-quantum key. Here the shop approves small ones for you, and large ones are off.
+        In a real shop, the owner approves every payout with a fingerprint or face, and a large one also needs a second
+        ML-DSA key. Here the shop approves small ones for you, and large ones are off.
       </p>
     </div>
   );

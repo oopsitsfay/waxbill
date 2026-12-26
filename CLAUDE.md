@@ -73,7 +73,7 @@ Run in `apps/web`: `npm run db:setup`, `npm run dev`, `npm run typecheck`,
   server because that money is pretend. Never do that with the real vault.
 
 - **The homepage says only what works.** Anything else goes under "Next". Say "live on
-  testnet", "post-quantum signed" and "an altered invoice is rejected". Never "quantum-proof",
+  testnet", "ML-DSA signed" (not "post-quantum") and "an altered invoice is rejected". Never "quantum-proof",
   "can't be faked" or "private payments".
 
 ## Secrets

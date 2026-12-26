@@ -1,11 +1,11 @@
 # Waxbill
 
 Waxbill is an invoicing and payments app on Stellar. Every invoice gets its own Stellar
-address and is signed by the merchant with a post-quantum signature (ML-DSA). The contract
+address and is signed by the merchant with an ML-DSA signature. The contract
 checks that signature before it takes a payment, so an altered invoice is rejected.
 
 **Status:** the contract, signing, dashboard, pay page, automatic payment status, cancelling,
-payouts and the assistant work on testnet. A passkey owns the vault on the test site. It is not audited. Don't put real money in it.
+payouts and the assistant work on testnet. A passkey owns the vault on the test site. Don't put real money in it.
 
 ## Setup
 
