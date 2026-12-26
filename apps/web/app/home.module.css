@@ -13,7 +13,7 @@
 }
 .bird { display: block; width: min(86vw, 47svh, 36rem); color: var(--pale); }
 .hero h1 { margin: -.42em 0 0; color: #fff; font-size: clamp(5.5rem, min(27vw, 21svh), 11.5rem); line-height: 1.1; }
-.tag { margin: 0; font: 300 clamp(1.55rem, 7vw, 2.75rem)/1.2 var(--tall); }
+.tag { margin: 0; font: 300 clamp(1.2rem, 6.2vw, 2.75rem)/1.2 var(--tall); }
 .what { max-width: 34rem; margin: 1rem 0 0; text-wrap: balance; }
 .hero .pills { align-self: stretch; margin-top: 1.5rem; }
 .pills { display: flex; flex-wrap: wrap; gap: .85rem; }
@@ -42,6 +42,11 @@
 
 .proof { background: #05063a; color: var(--pale); }
 .proof > p { max-width: 38rem; margin: 1rem 0 0; font-size: 1.1875rem; }
+.why { display: grid; gap: 3rem 4rem; margin-top: clamp(2rem, 5vw, 4rem); }
+@media (min-width: 46rem) { .why { grid-template-columns: 1fr 1fr; } }
+.why h3 { margin: 0 0 1rem; color: #fff; font: 300 clamp(1.9rem, 4vw, 2.75rem)/1.15 var(--tall); }
+.why p { margin: 0 0 1rem; max-width: 32rem; }
+.why b { color: #fff; font-weight: 600; }
 .pair { display: grid; gap: 2.5rem; margin-top: clamp(2rem, 5vw, 4rem); }
 @media (min-width: 46rem) { .pair { grid-template-columns: 1fr 1fr; } }
 .pair a { color: inherit; text-decoration: none; }
@@ -56,9 +61,9 @@
 .tour li::before { content: counter(stop); font: 300 3.5rem/1 var(--tall); color: var(--accent); }
 .tour h3 { margin: .75rem 0 .35rem; font: 400 1.6rem/1.2 var(--tall); }
 .tour p { margin: 0; color: var(--soft); }
-.tour a { display: inline-flex; align-items: center; min-height: 2.75rem; text-underline-offset: .2em; }
 
-.hood { display: grid; gap: 2rem; margin-top: clamp(4rem, 9vw, 7rem); }
+.hood { display: grid; gap: 2rem; }
+.hood + .hood { margin-top: clamp(4rem, 9vw, 7rem); }
 .hood h2 { font-size: clamp(2.2rem, 4vw, 3rem); }
 @media (min-width: 52rem) { .hood { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 4rem; } }
 .more { border-top: 1px solid var(--rule); }

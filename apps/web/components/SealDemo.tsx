@@ -81,7 +81,7 @@ export default function SealDemo({ vault, token }: { vault: string; token: strin
         <label>Who is it for?<input required maxLength={40} value={customer} onChange={(e) => setCustomer(e.target.value)} /></label>
         <label>What for?<input required maxLength={60} value={item} onChange={(e) => setItem(e.target.value)} /></label>
         <label>How much, in XLM?<input required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-        <button disabled={busy}>{busy ? "Sealing…" : "Sign and seal it"}</button>
+        <button disabled={busy}>{busy ? "Signing…" : "Sign the invoice"}</button>
         {error && <p className="error" role="alert">{error}</p>}
       </form>
     );
@@ -105,7 +105,7 @@ export default function SealDemo({ vault, token }: { vault: string; token: strin
         <Seal className={s.seal} broken={!genuine} />
       </article>
       <div className={s.cheats}>
-        <h3>Now cheat</h3>
+        <h3>Now change it</h3>
         {CHEATS.map(({ name, change }) => <button key={name} type="button" onClick={() => show(change(original))}>{name}</button>)}
         <button type="button" className={s.back} disabled={genuine} onClick={() => show(original)}>Put it back</button>
         <button type="button" className={s.again} onClick={() => setSealed(null)}>Make another</button>

@@ -29,31 +29,49 @@ export default function Home() {
       <section className={s.hero}>
         <Dots src="/bird.webp" ratio={728 / 623} className={s.bird} alt="A waxbill, a small bird, carrying a letter closed with a wax seal" />
         <h1>Waxbill</h1>
-        <p className={s.tag}>Every Invoice, Signed and Sealed</p>
-        <p className={s.what}>An invoicing and payments app on Stellar. If anyone changes the invoice, the payment is rejected.</p>
+        <p className={s.tag}>An Invoicing and Payments App on Stellar</p>
+        <p className={s.what}>Every invoice gets its own Stellar address and is signed by the merchant, so you know who paid for what, and an altered invoice is rejected.</p>
         <div className={s.pills}>
-          <a className={s.white} href="#try">Seal one, then try to cheat</a>
-          <Link className={s.night} href={sample}>{token ? "Pay a sample invoice" : "Check an invoice"}</Link>
+          <Link className={s.white} href={sample}>{token ? "Pay a sample invoice" : "Check an invoice"}</Link>
+          <a className={s.night} href="#how">See how it works</a>
         </div>
-        <a className={s.under} href="#judges">Judging? Start here</a>
         <p className={s.small}><a href={explorer("contract", VAULT)}>Live on Stellar testnet</a></p>
       </section>
 
-      <section className={s.paper} id="try">
-        <div className={s.head}>
-          <h2>Seal an invoice, then try to cheat</h2>
-          <p>Write one and sign it. Then change it the way a scammer would.</p>
+      <section className={s.proof} aria-labelledby="why">
+        <h2 id="why">Two problems, when many people pay you</h2>
+        <p>Waxbill is for a merchant or payroll service that collects from many payers.</p>
+        <div className={s.why}>
+          <div>
+            <h3>Who paid for what?</h3>
+            <p>Fifty people pay into one account, and someone has to match every payment to an invoice.</p>
+            <p><b>With Waxbill,</b> every invoice gets its own address, so each payment says which invoice it is for.</p>
+          </div>
+          <div>
+            <h3>Has this invoice been changed?</h3>
+            <p>Someone edits the amount or the payment details, and the customer can&apos;t tell.</p>
+            <p><b>With Waxbill,</b> the merchant signs each invoice. Change it and the pay page says &quot;Do not pay&quot;, and the contract rejects the payment.</p>
+          </div>
         </div>
-        <SealDemo vault={VAULT} token={XLM} />
+      </section>
+
+      <section className={s.paper} id="how">
+        <div className={s.head}><h2>How it works</h2></div>
+        <ol className={s.tour}>
+          <li><h3>Create</h3><p>The merchant fills in the customer, the items, the amount and the days to pay.</p></li>
+          <li><h3>Sign</h3><p>The invoice gets its own Stellar address and the merchant&apos;s post-quantum signature (ML-DSA).</p></li>
+          <li><h3>Pay</h3><p>The customer opens the link, sees it&apos;s verified and pays. The contract checks the signature again before it takes the money.</p></li>
+          <li><h3>Done</h3><p>The invoice turns to paid, part paid or overpaid on the dashboard by itself.</p></li>
+        </ol>
       </section>
 
       <section className={s.blue}>
         <div className={s.split}>
           <div>
-            <h2>Got an invoice? Know before you pay</h2>
+            <h2>The customer checks before they pay</h2>
             <p>
-              Open the link and your own browser checks the invoice against Stellar, not against us. Green means it&apos;s
-              exactly what the merchant signed. Red means don&apos;t pay.
+              They open the link, and their own browser checks the invoice against the vault on Stellar, not against our
+              server. Green means it&apos;s exactly what the merchant signed. Red means don&apos;t pay.
             </p>
             {token && <p>Try it with the free test wallet. There&apos;s nothing to install, and your payment shows up on Stellar.</p>}
             <div className={s.pills}>
@@ -67,8 +85,8 @@ export default function Home() {
 
       <section className={s.paper}>
         <div className={s.head}>
-          <h2>Sending invoices? Stop matching payments by hand</h2>
-          <p>These are the merchant&apos;s own pages, shown with sample customers.</p>
+          <h2>What the merchant gets</h2>
+          <p>All the money lands in one vault, controlled by a contract on Stellar. These pages show sample customers.</p>
         </div>
         <div className={s.shots} tabIndex={0} role="group" aria-label="Merchant pages">
           {MERCHANT.map(({ image, alt, title, text }) => (
@@ -81,29 +99,26 @@ export default function Home() {
         </div>
       </section>
 
+      <section className={s.paper} id="try">
+        <div className={s.head}>
+          <h2>See what happens when an invoice is changed</h2>
+          <p>Sign one as the merchant. Then edit it and see what the customer sees.</p>
+        </div>
+        <SealDemo vault={VAULT} token={XLM} />
+      </section>
+
       <section className={s.proof} aria-labelledby="proof">
-        <h2 id="proof">We tried to cheat on Stellar itself</h2>
-        <p>The same 50 XLM invoice, sent twice on 22 December 2026. First an altered copy, then the real one.</p>
+        <h2 id="proof">It happened on Stellar</h2>
+        <p>The same 50 XLM invoice, sent twice on 22 December 2026. First an altered copy, then the real one. The contract checked both.</p>
         <div className={s.pair}>
           <a href={explorer("tx", REJECTED)}><strong>Rejected</strong><span>The altered copy. No money moved.</span><u>See it on Stellar</u></a>
           <a href={explorer("tx", PAID)}><strong>Paid</strong><span>The real invoice, five seconds later.</span><u>See it on Stellar</u></a>
         </div>
       </section>
 
-      <section className={s.paper} id="judges">
-        <div className={s.head}>
-          <h2>Judging? See it all in three minutes</h2>
-          <p>No password or wallet needed.</p>
-        </div>
-        <ol className={s.tour}>
-          <li><h3>Break a seal</h3><p>Sign an invoice in your browser and change it. The signature check is real.</p><a href="#try">Go to the demo</a></li>
-          {token && <li><h3>Pay an invoice</h3><p>Choose the test wallet, pay 1 XLM, and open the payment on Stellar.</p><Link href={sample}>Open the sample invoice</Link></li>}
-          <li><h3>See the refusal</h3><p>The contract turned the altered copy away onchain, not only on our page.</p><a href={explorer("tx", REJECTED)}>Open the rejected payment</a></li>
-          <li><h3>Read the contract</h3><p>One short Rust file checks the signature, takes payments and guards payouts.</p><a href={file("contracts/vault/src/lib.rs")}>Open lib.rs</a></li>
-        </ol>
-
+      <section className={s.paper} id="technology">
         <div className={s.hood}>
-          <h2>What Protocol 30 makes possible</h2>
+          <h2>The technology</h2>
           <div>
             <More title="An address for every invoice">
               A muxed contract address (W…) is the vault&apos;s address with a 64-bit ID packed inside. The ID is the invoice
@@ -161,7 +176,7 @@ export default function Home() {
       </section>
 
       <section className={`${s.blue} ${s.end}`}>
-        <h2>Check the Seal Before You Pay</h2>
+        <h2>Got an Invoice? Check It Before You Pay</h2>
         <div className={s.pills}>
           <Link className={s.white} href="/check">Check an invoice</Link>
           <a className={s.night} href={REPO}>Read the code</a>

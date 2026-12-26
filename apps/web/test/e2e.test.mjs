@@ -97,9 +97,10 @@ test("the homepage needs no password", async () => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(BASE);
-  await page.getByRole("heading", { name: "Waxbill" }).waitFor();
+  await page.getByRole("heading", { name: "Waxbill", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Who paid for what?" }).waitFor();
   // The demo signs for real in this browser, so every change must break the seal and undoing it must mend it.
-  await page.getByRole("button", { name: "Sign and seal it" }).click();
+  await page.getByRole("button", { name: "Sign the invoice" }).click();
   const demo = page.getByRole("article", { name: "Your invoice" });
   const verdict = page.getByRole("status");
   const back = page.getByRole("button", { name: "Put it back" });
