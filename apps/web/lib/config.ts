@@ -15,7 +15,7 @@ export const KNOWN_CODE = [deployment.wasmSha256];
 export const ACCOUNT_CODE = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
 export const PASSKEY_VERIFIER = "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F";
 
-export const REPO = "https://github.com/oopsitsfay/waybill";
+export const REPO = "https://github.com/oopsitsfay/waxbill";
 
 export const explorer = (kind: "tx" | "contract", id: string) =>
   `https://stellar.expert/explorer/testnet/${kind}/${id}`;

@@ -8,7 +8,7 @@
     "build": "next build",
     "vercel-build": "npm run db:setup && next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "db:setup": "node --env-file-if-exists=.env.local db/setup.mjs",
     "test": "node --env-file-if-exists=.env.local --test test/indexer.test.mjs",
     "test:agent": "node --env-file-if-exists=.env.local --test test/agent.test.mjs",

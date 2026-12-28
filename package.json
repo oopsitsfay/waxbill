@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "typecheck": "npm run typecheck -w apps/web",
     "test": "npm test --workspaces --if-present",
     "test:testnet": "npm run test:testnet --workspaces --if-present",
     "keys:new": "node scripts/new-keys.mjs",
@@ -12,10 +16,18 @@
   },
   "dependencies": {
     "@invoice-vault/signing": "*",
-    "@stellar/stellar-sdk": "17.5.0"
+    "@stellar/stellar-sdk": "17.5.0",
+    "pg": "8.23.1"
   },
   "workspaces": [
     "packages/*",
     "apps/*"
-  ]
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "overrides": {
+    "axios": "1.23.0",
+    "semver": "7.8.6"
+  }
 }

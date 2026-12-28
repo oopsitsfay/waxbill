@@ -17,12 +17,14 @@ const invoiceKey = hexFile("INVOICE_KEY_FILE", 1952);
 const payoutKey = hexFile("PAYOUT_KEY_FILE", 1952);
 if (invoiceKey.equals(payoutKey)) throw new Error("Use two different ML-DSA keys");
 
-const wasm = readFileSync(path("contracts/vault/target/wasm32v1-none/release/invoice_vault.wasm"));
-const wasmHash = createHash("sha256").update(wasm).digest();
+// WASM_HASH deploys code that is already on the network, so there is nothing to build or upload.
+const wasm = process.env.WASM_HASH ? null : readFileSync(path("contracts/vault/target/wasm32v1-none/release/invoice_vault.wasm"));
+const wasmHash = wasm ? createHash("sha256").update(wasm).digest() : Buffer.from(process.env.WASM_HASH, "hex");
 const token = Asset.native().contractId(networkPassphrase);
 
 const alreadyUploaded = await server.getContractWasmByHash(wasmHash).then(() => true, () => false);
 if (alreadyUploaded) console.log("Code is already on the network");
+else if (!wasm) throw new Error("WASM_HASH isn't on the network. Build the contract and leave it out.");
 else await send("Upload", deployer, () => Operation.uploadContractWasm({ wasm }));
 
 // One salt for the whole run: a new one would change the address after simulation.

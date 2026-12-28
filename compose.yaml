@@ -1,0 +1,13 @@
+# A local database for the app: docker compose up -d
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: waxbill
+      POSTGRES_PASSWORD: waxbill
+      POSTGRES_DB: waxbill
+    ports: ["127.0.0.1:5433:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U waxbill"]
+      interval: 2s
+      retries: 15

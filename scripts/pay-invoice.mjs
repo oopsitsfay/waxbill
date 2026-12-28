@@ -1,6 +1,8 @@
 // Creates and signs one invoice, tries to pay an altered copy, then pays the real one.
 // The altered copy is sent to the network for real, to prove the contract rejects it.
+// Uses the vault npm run setup made. With INVOICE_SEED_FILE set, uses the one in deployments/testnet.json.
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { Address, Keypair, Operation, contract, nativeToScVal } from "@stellar/stellar-sdk";
 import {
   buildMessage, checkInvoice, hashDetails, invoiceAddress, keysFromSeed, networkId, newInvoiceId, newSalt,
@@ -8,8 +10,11 @@ import {
 } from "@invoice-vault/signing";
 import { RPC_URL, hexFile, networkPassphrase, path, send, server, simulate, submit } from "./lib/testnet.mjs";
 
-const { vault, token } = JSON.parse(readFileSync(path("deployments/testnet.json"), "utf8"));
+const record = process.env.INVOICE_SEED_FILE ? "deployments/testnet.json" : "secrets/vault.json";
+process.env.INVOICE_SEED_FILE ??= fileURLToPath(path("secrets/invoice.seed.hex"));
+const { vault, token } = JSON.parse(readFileSync(path(record), "utf8"));
 const keys = keysFromSeed(hexFile("INVOICE_SEED_FILE", 32));
+const link = (hash) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 const network = networkId(networkPassphrase);
 const fail = (message) => { throw new Error(message); };
 
@@ -59,9 +64,9 @@ if (rejected.status !== "FAILED") fail(`Altered copy: ${rejected.status} ${rejec
 const reason = JSON.stringify(rejected.diagnosticEventsXdr ?? [], (_, v) => (typeof v === "bigint" ? `${v}` : v));
 if (!/failed verification.*ML_DSA_65/.test(reason)) fail(`Altered copy failed for another reason: ${rejected.hash} ${reason}`);
 if ((await paid()) !== 0n) fail("Altered copy was recorded as paid");
-console.log(`Altered copy: rejected onchain by the signature check, tx ${rejected.hash}`);
+console.log(`Altered copy: rejected onchain by the signature check\n  ${link(rejected.hash)}`);
 
 // Pay the real one.
 const { hash } = await send("Real invoice", payer, pay(invoice));
 if ((await paid()) !== invoice.amount) fail("Payment not recorded");
-console.log(`Real invoice: paid in full, tx ${hash}`);
+console.log(`Real invoice: paid in full\n  ${link(hash)}`);

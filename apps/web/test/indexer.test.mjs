@@ -13,6 +13,7 @@ const TOKEN = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 const BIG = 18446744073709551615n; // the largest ID, far past what a JavaScript number holds
 const source = { vault: VAULT, token: TOKEN, since: 15 };
 const SCHEMA = "indexer_test";
+const needsDatabase = { skip: process.env.DATABASE_URL ? false : "needs a database: run npm run setup first" };
 let db;
 
 const cursorAt = (ledger, n = 4294967295) => `${String(BigInt(ledger) << 32n).padStart(19, "0")}-${String(n).padStart(10, "0")}`;
@@ -47,14 +48,19 @@ const state = async () => (await db.query("SELECT * FROM sync_state")).rows[0];
 const stale = () => db.query("UPDATE sync_state SET synced_at = now() - interval '1 hour'");
 
 before(async () => {
+  if (needsDatabase.skip) return;
   db = new pg.Pool({ connectionString: process.env.DATABASE_URL, options: `-c search_path=${SCHEMA}` });
   await db.query(`DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE`);
   await db.query(`CREATE SCHEMA ${SCHEMA}`);
   await db.query(readFileSync(new URL("../db/schema.sql", import.meta.url), "utf8"));
   await db.query("INSERT INTO merchants VALUES ($1, 'Test', 'example.com', '00')", [VAULT]);
 });
-beforeEach(() => db.query("TRUNCATE payments, sync_state"));
-after(async () => { await db.query(`DROP SCHEMA ${SCHEMA} CASCADE`); await db.end(); });
+beforeEach(() => db?.query("TRUNCATE payments, sync_state"));
+after(async () => {
+  if (!db) return;
+  await db.query(`DROP SCHEMA ${SCHEMA} CASCADE`);
+  await db.end();
+});
 
 test("status compares what arrived with the invoice", () => {
   assert.deepEqual([0n, 1n, 9n, 10n, 11n].map((r) => statusOf(10n, r)), ["unpaid", "part-paid", "part-paid", "paid", "overpaid"]);
@@ -67,7 +73,7 @@ test("only a real 64-bit ID counts as an invoice ID", () => {
   assert.deepEqual([plain.invoiceId, plain.amount], [null, "7"]);
 });
 
-test("adds part payments across pages, and keeps big numbers exact", async () => {
+test("adds part payments across pages, and keeps big numbers exact", needsDatabase, async () => {
   const huge = 9007199254740993n; // changes if it ever becomes a JavaScript number
   const server = stellar([
     event(20, map(huge, u64(BIG))), event(21, map(huge, u64(BIG))), event(22, map(5n, u64(42n))),
@@ -83,7 +89,7 @@ test("adds part payments across pages, and keeps big numbers exact", async () =>
   assert.equal(filter.topics[0][2], nativeToScVal(VAULT, { type: "address" }).toXDR("base64"));
 });
 
-test("reading the same events again changes nothing", async () => {
+test("reading the same events again changes nothing", needsDatabase, async () => {
   const events = [event(20, map(5n, u64(42n)))];
   await syncPayments(db, stellar(events), source);
   await db.query("UPDATE sync_state SET cursor = NULL, synced_at = NULL"); // forget our place
@@ -91,7 +97,7 @@ test("reading the same events again changes nothing", async () => {
   assert.deepEqual(await totals(), { 42: "5" });
 });
 
-test("a failure halfway saves neither the payments nor the place", async () => {
+test("a failure halfway saves neither the payments nor the place", needsDatabase, async () => {
   const bad = { ...event(21, map(1n, u64(1n))), txHash: null }; // the database refuses this row
   const good = event(20, map(5n, u64(42n)));
   await assert.rejects(syncPayments(db, stellar([good, bad]), source));
@@ -100,7 +106,7 @@ test("a failure halfway saves neither the payments nor the place", async () => {
   assert.deepEqual(await totals(), { 42: "5" });
 });
 
-test("picks up where it left off, and many readers at once count once", async () => {
+test("picks up where it left off, and many readers at once count once", needsDatabase, async () => {
   const events = [event(20, map(5n, u64(42n)))];
   const server = stellar(events);
   await Promise.all(Array.from({ length: 8 }, () => syncPayments(db, server, source)));
@@ -114,7 +120,7 @@ test("picks up where it left off, and many readers at once count once", async ()
   assert.equal((await state()).gap_since, null);
 });
 
-test("says so when Stellar dropped events before we read them", async () => {
+test("says so when Stellar dropped events before we read them", needsDatabase, async () => {
   const server = stellar([], { latest: 1000 });
   await syncPayments(db, server, source);
   await stale();

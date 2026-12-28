@@ -530,11 +530,11 @@ fn owner_functions_ask_for_the_owner() {
     };
 
     s.vault.payout_small(&s.token, &to, &1);
-    assert_eq!(approvers(), [s.owner.clone()]);
+    assert_eq!(approvers(), std::slice::from_ref(&s.owner));
     s.vault.payout_large(&payout, &signature);
-    assert_eq!(approvers(), [s.owner.clone()]);
+    assert_eq!(approvers(), std::slice::from_ref(&s.owner));
     s.vault.void_invoice(&1);
-    assert_eq!(approvers(), [s.owner.clone()]);
+    assert_eq!(approvers(), std::slice::from_ref(&s.owner));
 }
 
 #[test]
