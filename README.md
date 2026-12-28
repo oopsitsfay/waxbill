@@ -107,3 +107,7 @@ Built with Rust 1.97.0 and Stellar CLI 30.1.0, the hash is the same as `wasmSha2
 | [`apps/web`](apps/web) | The site: pay page, dashboard, indexer, payouts and assistant |
 | [`scripts`](scripts) | Setup, deploying, a test payment and storage upkeep |
 | [`docs/developing.md`](docs/developing.md) | Settings, every test, design decisions and current limits |
+
+## Licence
+
+[MIT](LICENSE)
